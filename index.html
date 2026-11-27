@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>快乐数独</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #eef5ff;
+  min-height: 100vh;
+  user-select: none;
+}
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+}
+
+/* ================= 首页 ================= */
+.hero { text-align: center; margin-bottom: 20px; }
+.hero .mascot { font-size: 46px; display: block; line-height: 1.1; }
+.hero .title {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #4d96ff, #6bcb77 60%, #ff9f45);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero .subtitle { margin-top: 8px; font-size: 14px; color: #7b8fa6; letter-spacing: 1px; }
+
+.cards {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.card {
+  width: calc(50% - 7px);
+  border-radius: 20px;
+  padding: 18px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 18px rgba(45, 90, 150, .16);
+  transition: transform .15s ease;
+  cursor: pointer;
+}
+.card:active { transform: scale(.95); }
+.card::after {
+  content: '';
+  position: absolute;
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.16);
+  right: -40px; top: -50px;
+}
+.card .emoji { font-size: 30px; line-height: 1; }
+.card .cname { margin-top: 8px; font-size: 17px; font-weight: 800; letter-spacing: .5px; }
+.card .cdesc { margin-top: 4px; font-size: 11px; opacity: .92; }
+.card .cstars { margin-top: 8px; font-size: 12px; letter-spacing: 2px; opacity: .95; }
+
+.card-4  { background: linear-gradient(140deg, #6bcb77, #4bb75f); }
+.card-6  { background: linear-gradient(140deg, #4d96ff, #3a7ede); }
+.card-9  { background: linear-gradient(140deg, #ff9f45, #f4832b); }
+.card-j4 { background: linear-gradient(140deg, #b983ff, #9a5cf5); }
+.card-j6 { background: linear-gradient(140deg, #ff8fb1, #f2618f); }
+
+.footer { margin-top: 28px; font-size: 12px; color: #9fb0c4; text-align: center; line-height: 1.9; }
+
+/* ================= 游戏页 ================= */
+.game-inner {
+  width: min(50vw, 50vh, 520px);
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.topbar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.type-tag {
+  font-size: 13px;
+  font-weight: 800;
+  color: #2c5c96;
+  background: #dcebff;
+  padding: 6px 14px;
+  border-radius: 20px;
+}
+.timer {
+  font-size: 15px;
+  font-weight: 800;
+  color: #2c5c96;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .5px;
+}
+
+.board-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(63, 111, 168, .18);
+}
+.board { width: 100%; height: 100%; display: grid; }
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: #2f7fd8;
+  transition: background .12s ease;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.cell.given { color: #1f3550; font-weight: 800; }
+.cell.error { color: #e63946 !important; font-weight: 800; }
+.cell.revealed { color: #23a05c; font-weight: 800; }
+
+.pad { width: 100%; display: flex; margin-top: 12px; }
+.key {
+  flex: 1;
+  height: 44px;
+  margin: 0 2px;
+  background: #fff;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #2c5c96;
+  box-shadow: 0 3px 0 #c9dcf3;
+  transition: transform .08s;
+  cursor: pointer;
+}
+.key:first-child { margin-left: 0; }
+.key:last-child { margin-right: 0; }
+.key:active { transform: translateY(3px); box-shadow: 0 0 0 #c9dcf3; }
+
+.submit-btn {
+  width: 100%;
+  height: 48px;
+  margin-top: 12px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #4d96ff, #3a7ede);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 #2f66b3;
+  cursor: pointer;
+  transition: transform .08s;
+}
+.submit-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2f66b3; }
+
+.actions { width: 100%; display: flex; gap: 6px; margin-top: 10px; }
+.act {
+  flex: 1;
+  height: 38px;
+  border-radius: 11px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3f6fa8;
+  box-shadow: 0 3px 0 #dbe7f6;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.act:active { transform: translateY(2px); box-shadow: 0 1px 0 #dbe7f6; }
+.act.dim { color: #b9c6d6; }
+
+/* ================= 弹窗 ================= */
+.mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(20, 40, 70, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  width: 300px;
+  background: #fff;
+  border-radius: 26px;
+  padding: 30px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: pop .28s cubic-bezier(.34, 1.56, .64, 1);
+}
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.modal .m-emoji { font-size: 52px; line-height: 1; }
+.modal .m-title { margin-top: 12px; font-size: 22px; font-weight: 900; color: #2c5c96; }
+.modal .m-desc {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #7b8fa6;
+  text-align: center;
+  line-height: 1.6;
+  min-height: 22px;
+}
+.modal .m-btns { width: 100%; display: flex; margin-top: 22px; gap: 10px; }
+
+.mbtn {
+  flex: 1;
+  height: 44px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mbtn.primary {
+  background: linear-gradient(135deg, #4d96ff, #3a7ede);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(77, 150, 255, .35);
+}
+.mbtn.plain { background: #eef4fc; color: #3f6fa8; }
+.mbtn:active { transform: scale(.97); }
+
+.hidden { display: none !important; }
+
+.loading-tip {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(20, 40, 70, .82);
+  color: #fff;
+  padding: 14px 24px;
+  border-radius: 13px;
+  font-size: 14px;
+  z-index: 1000;
+}
+
+/* 小屏适配 */
+@media (max-width: 360px) {
+  .act { font-size: 10px; }
+  .card .cname { font-size: 15px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 首页 ================= -->
+<div id="homePage" class="page">
+  <div class="hero">
+    <span class="mascot">🧩</span>
+    <div class="title">快乐数独</div>
+    <div class="subtitle">小小数学家，来挑战吧！</div>
+  </div>
+
+  <div class="cards">
+    <div class="card card-4" onclick="startGame('4')">
+      <div class="emoji">🌱</div>
+      <div class="cname">四宫格</div>
+      <div class="cdesc">入门热身</div>
+      <div class="cstars">★☆☆</div>
+    </div>
+    <div class="card card-6" onclick="startGame('6')">
+      <div class="emoji">🌟</div>
+      <div class="cname">六宫格</div>
+      <div class="cdesc">进阶练习</div>
+      <div class="cstars">★★☆</div>
+    </div>
+    <div class="card card-9" onclick="startGame('9')">
+      <div class="emoji">🔥</div>
+      <div class="cname">九宫格</div>
+      <div class="cdesc">经典挑战</div>
+      <div class="cstars">★★★</div>
+    </div>
+    <div class="card card-j4" onclick="startGame('j4')">
+      <div class="emoji">🧠</div>
+      <div class="cname">不规则4宫</div>
+      <div class="cdesc">形状变变变</div>
+      <div class="cstars">★★☆</div>
+    </div>
+    <div class="card card-j6" onclick="startGame('j6')">
+      <div class="emoji">🎨</div>
+      <div class="cname">不规则6宫</div>
+      <div class="cdesc">彩色小挑战</div>
+      <div class="cstars">★★★</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    每行、每列、每个宫格内<br>数字都不能重复哦～
+  </div>
+</div>
+
+<!-- ================= 游戏页 ================= -->
+<div id="gamePage" class="page hidden">
+  <div class="game-inner">
+    <div class="topbar">
+      <div class="type-tag" id="typeTag">四宫格</div>
+      <div class="timer" id="timer">⏱ 00:00</div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="pad" id="pad"></div>
+
+    <div class="submit-btn" onclick="submitAnswer()">提 交 答 案</div>
+
+    <div class="actions">
+      <div class="act" onclick="eraseCell()">🧽 擦除</div>
+      <div class="act" id="hintBtn" onclick="useHint()">💡 提示3</div>
+      <div class="act" onclick="restartGame()">🔄 重来</div>
+      <div class="act" onclick="newPuzzle()">🎲 换一题</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 弹窗 ================= -->
+<div id="mask" class="mask hidden">
+  <div class="modal">
+    <div class="m-emoji" id="mEmoji">🎉</div>
+    <div class="m-title" id="mTitle">太棒啦</div>
+    <div class="m-desc" id="mDesc"></div>
+    <div class="m-btns" id="mBtns"></div>
+  </div>
+</div>
+
+<div id="loadingTip" class="loading-tip hidden">题目生成中…</div>
+
+<script>
+/* =========================================================
+ *  一、数独生成引擎
+ * ========================================================= */
+
+const JIGSAW_COLORS = [
+  '#E9F1FF', '#FFEFE6', '#E7F9EE', '#FFF7DF',
+  '#F3E9FF', '#E2F6F9', '#FFE9F1', '#EEF0F4', '#E9EBFF'
+];
+
+/* 关卡配置：不规则只保留 4 宫和 6 宫 */
+const LEVELS = {
+  '4':  { size: 4, givens: 7,  name: '四宫格',     jigsaw: false },
+  '6':  { size: 6, givens: 16, name: '六宫格',     jigsaw: false },
+  '9':  { size: 9, givens: 40, name: '九宫格',     jigsaw: false },
+  'j4': { size: 4, givens: 6,  name: '不规则4宫', jigsaw: true  },
+  'j6': { size: 6, givens: 15, name: '不规则6宫', jigsaw: true  }
+};
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ---------- 标准宫格 ---------- */
+function makeBoxRegions(size) {
+  let boxRows, boxCols;
+  if (size === 4)      { boxRows = 2; boxCols = 2; }
+  else if (size === 6) { boxRows = 2; boxCols = 3; }
+  else                 { boxRows = 3; boxCols = 3; }
+
+  const n = size * size;
+  const regionMap = new Array(n).fill(0);
+  const regions = [];
+  let idx = 0;
+
+  for (let br = 0; br < size; br += boxRows) {
+    for (let bc = 0; bc < size; bc += boxCols) {
+      const cells = [];
+      for (let r = br; r < br + boxRows; r++) {
+        for (let c = bc; c < bc + boxCols; c++) {
+          const i = r * size + c;
+          regionMap[i] = idx;
+          cells.push(i);
+        }
+      }
+      regions.push(cells);
+      idx++;
+    }
+  }
+  return { regionMap, regions, boxRows, boxCols, jigsaw: false };
+}
+
+/* ---------- 不规则宫格（随机生长法） ---------- */
+function tryJigsaw(size) {
+  const n = size * size;
+  const regionMap = new Array(n).fill(-1);
+  const regions = [];
+
+  const nb = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / size), c = i % size;
+    const a = [];
+    if (r > 0)        a.push(i - size);
+    if (r < size - 1) a.push(i + size);
+    if (c > 0)        a.push(i - 1);
+    if (c < size - 1) a.push(i + 1);
+    nb.push(a);
+  }
+
+  const freeNbrCount = (i) => {
+    let cnt = 0;
+    for (const j of nb[i]) if (regionMap[j] === -1) cnt++;
+    return cnt;
+  };
+
+  for (let g = 0; g < size; g++) {
+    // 起点：剩余空格中"自由邻居最少"的，随机取一个
+    let best = 1e9, starts = [];
+    for (let i = 0; i < n; i++) {
+      if (regionMap[i] !== -1) continue;
+      const cnt = freeNbrCount(i);
+      if (cnt < best) { best = cnt; starts = [i]; }
+      else if (cnt === best) starts.push(i);
+    }
+    if (starts.length === 0) return null;
+    const start = starts[Math.floor(Math.random() * starts.length)];
+
+    const region = [start];
+    regionMap[start] = g;
+    const frontier = nb[start].filter(j => regionMap[j] === -1);
+
+    while (region.length < size) {
+      const live = frontier.filter(j => regionMap[j] === -1);
+      if (live.length === 0) return null;
+
+      let minCnt = 1e9;
+      for (const j of live) {
+        const cnt = freeNbrCount(j);
+        if (cnt < minCnt) minCnt = cnt;
+      }
+      const cands = live.filter(j => freeNbrCount(j) === minCnt);
+      const pick = cands[Math.floor(Math.random() * cands.length)];
+
+      regionMap[pick] = g;
+      region.push(pick);
+      for (const j of nb[pick]) {
+        if (regionMap[j] === -1) frontier.push(j);
+      }
+    }
+    regions.push(region);
+  }
+
+  for (let i = 0; i < n; i++) if (regionMap[i] === -1) return null;
+  return { regionMap, regions, boxRows: 0, boxCols: 0, jigsaw: true };
+}
+
+function makeJigsawRegions(size) {
+  for (let t = 0; t < 300; t++) {
+    const res = tryJigsaw(size);
+    if (res) return res;
+  }
+  return makeBoxRegions(size);
+}
+
+/* ---------- 生成一个完整解 ---------- */
+function generateSolution(size, regionMap) {
+  const n = size * size;
+  const board = new Array(n).fill(0);
+  const rowMask = new Array(size).fill(0);
+  const colMask = new Array(size).fill(0);
+  const regMask = new Array(size).fill(0);
+  const full = (1 << (size + 1)) - 2;
+  let steps = 0;
+  const LIMIT = 30000;
+
+  function dfs(pos) {
+    if (pos === n) return true;
+    if (++steps > LIMIT) return false;
+
+    const r = Math.floor(pos / size);
+    const c = pos % size;
+    const g = regionMap[pos];
+    const avail = full & ~(rowMask[r] | colMask[c] | regMask[g]);
+    if (avail === 0) return false;
+
+    const opts = [];
+    for (let v = 1; v <= size; v++) if (avail & (1 << v)) opts.push(v);
+    shuffle(opts);
+
+    for (let k = 0; k < opts.length; k++) {
+      const v = opts[k];
+      const bit = 1 << v;
+      board[pos] = v;
+      rowMask[r] |= bit; colMask[c] |= bit; regMask[g] |= bit;
+      if (dfs(pos + 1)) return true;
+      rowMask[r] &= ~bit; colMask[c] &= ~bit; regMask[g] &= ~bit;
+      board[pos] = 0;
+    }
+    return false;
+  }
+
+  return dfs(0) ? board : null;
+}
+
+/* ---------- 数解的个数（唯一性校验） ---------- */
+function countSolutions(board, size, regionMap, limit) {
+  const b = board.slice();
+  const n = size * size;
+  const rowMask = new Array(size).fill(0);
+  const colMask = new Array(size).fill(0);
+  const regMask = new Array(size).fill(0);
+  const full = (1 << (size + 1)) - 2;
+
+  for (let i = 0; i < n; i++) {
+    const v = b[i];
+    if (!v) continue;
+    const r = Math.floor(i / size), c = i % size, g = regionMap[i];
+    const bit = 1 << v;
+    if ((rowMask[r] | colMask[c] | regMask[g]) & bit) return 0;
+    rowMask[r] |= bit; colMask[c] |= bit; regMask[g] |= bit;
+  }
+
+  let count = 0;
+
+  function dfs() {
+    let best = -1, bestMask = 0, bestCnt = 99;
+    for (let i = 0; i < n; i++) {
+      if (b[i]) continue;
+      const r = Math.floor(i / size), c = i % size, g = regionMap[i];
+      const avail = full & ~(rowMask[r] | colMask[c] | regMask[g]);
+      let cnt = 0, m = avail;
+      while (m) { m &= m - 1; cnt++; }
+      if (cnt === 0) return;
+      if (cnt < bestCnt) {
+        bestCnt = cnt; best = i; bestMask = avail;
+        if (cnt === 1) break;
+      }
+    }
+    if (best === -1) { count++; return; }
+
+    const r = Math.floor(best / size), c = best % size, g = regionMap[best];
+    for (let v = 1; v <= size; v++) {
+      const bit = 1 << v;
+      if (!(bestMask & bit)) continue;
+      b[best] = v;
+      rowMask[r] |= bit; colMask[c] |= bit; regMask[g] |= bit;
+      dfs();
+      rowMask[r] &= ~bit; colMask[c] &= ~bit; regMask[g] &= ~bit;
+      b[best] = 0;
+      if (count >= limit) return;
+    }
+  }
+
+  dfs();
+  return count;
+}
+
+/* ---------- 挖洞（保证唯一解） ---------- */
+function makePuzzle(solution, size, regionMap, targetGivens) {
+  const n = size * size;
+  const puzzle = solution.slice();
+  const order = [];
+  for (let i = 0; i < n; i++) order.push(i);
+  shuffle(order);
+
+  let givens = n;
+  for (let k = 0; k < order.length; k++) {
+    if (givens <= targetGivens) break;
+    const i = order[k];
+    const backup = puzzle[i];
+    puzzle[i] = 0;
+    if (countSolutions(puzzle, size, regionMap, 2) !== 1) {
+      puzzle[i] = backup;
+    } else {
+      givens--;
+    }
+  }
+  return puzzle;
+}
+
+/* ---------- 生成入口 ---------- */
+function createGame(size, useJigsaw, targetGivens) {
+  for (let attempt = 0; attempt < 25; attempt++) {
+    let layout;
+    if (useJigsaw) {
+      layout = makeJigsawRegions(size);
+      if (!layout) continue;
+    } else {
+      layout = makeBoxRegions(size);
+    }
+
+    const solution = generateSolution(size, layout.regionMap);
+    if (!solution) continue;
+
+    const puzzle = makePuzzle(solution, size, layout.regionMap, targetGivens);
+
+    return {
+      size,
+      regionMap: layout.regionMap,
+      regions: layout.regions,
+      boxRows: layout.boxRows,
+      boxCols: layout.boxCols,
+      jigsaw: useJigsaw,
+      solution,
+      puzzle
+    };
+  }
+  return null;
+}
+
+/* =========================================================
+ *  二、页面逻辑
+ * ========================================================= */
+
+let G = null;              // 当前对局
+let board = [];            // 当前填写状态
+let givens = [];           // 是否题目给定
+let solution = [];         // 正确答案
+let selected = -1;         // 选中格
+let wrongSet = new Set();  // 提交后标错的格子
+let answerShown = false;   // 是否已显示答案
+let timerId = null;
+let seconds = 0;
+let hintLeft = 3;
+let fontSize = 14;
+let cellStyles = [];
+
+/* ---------- 开始游戏 ---------- */
+function startGame(key) {
+  const cfg = LEVELS[key];
+  document.getElementById('homePage').classList.add('hidden');
+  document.getElementById('gamePage').classList.remove('hidden');
+  document.getElementById('typeTag').textContent = cfg.name;
+
+  buildPad(cfg.size);
+  showLoading(true);
+
+  setTimeout(() => {
+    generateAndRender(cfg);
+    showLoading(false);
+  }, 60);
+}
+
+/* ---------- 生成并渲染 ---------- */
+function generateAndRender(cfg) {
+  const game = createGame(cfg.size, cfg.jigsaw, cfg.givens);
+  if (!game) {
+    toast('题目生成失败，请重试');
+    return;
+  }
+
+  G = game;
+  G.cfg = cfg;
+  board = game.puzzle.slice();
+  givens = board.map(v => v !== 0);
+  solution = game.solution;
+  selected = -1;
+  hintLeft = 3;
+  wrongSet = new Set();
+  answerShown = false;
+
+  // 根据棋盘实际宽度算字号
+  const boardEl = document.getElementById('board');
+  const w = boardEl.clientWidth || 300;
+  fontSize = Math.max(9, Math.round((w / cfg.size) * 0.55));
+
+  cellStyles = [];
+  for (let i = 0; i < cfg.size * cfg.size; i++) {
+    cellStyles.push(makeCellStyle(i, -1));
+  }
+
+  renderBoard();
+  updateHintBtn();
+  hideMask();
+  startTimer();
+}
+
+/* ---------- 单元格样式 ---------- */
+function makeCellStyle(i, sel) {
+  const size = G.size;
+  const r = Math.floor(i / size), c = i % size;
+  const reg = G.regionMap[i];
+
+  const THICK = '3px solid #3f6fa8';
+  const THIN  = '1px solid #cfdae8';
+
+  const up = r > 0        ? G.regionMap[i - size] : -99;
+  const dn = r < size - 1 ? G.regionMap[i + size] : -99;
+  const lf = c > 0        ? G.regionMap[i - 1]    : -99;
+  const rt = c < size - 1 ? G.regionMap[i + 1]    : -99;
+
+  let bg;
+  if (sel === i) {
+    bg = '#FFE9A8';
+  } else if (G.jigsaw) {
+    bg = JIGSAW_COLORS[reg % JIGSAW_COLORS.length];
+  } else {
+    const br = Math.floor(r / G.boxRows);
+    const bc = Math.floor(c / G.boxCols);
+    bg = ((br + bc) % 2 === 0) ? '#ffffff' : '#e9f2fb';
+  }
+
+  return [
+    `font-size:${fontSize}px`,
+    `background:${bg}`,
+    `border-top:${up === reg ? THIN : THICK}`,
+    `border-left:${lf === reg ? THIN : THICK}`,
+    `border-right:${rt === reg ? THIN : THICK}`,
+    `border-bottom:${dn === reg ? THIN : THICK}`
+  ].join(';');
+}
+
+/* ---------- 渲染棋盘 ---------- */
+function renderBoard() {
+  const size = G.size;
+  const el = document.getElementById('board');
+  el.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  el.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+  let html = '';
+  for (let i = 0; i < size * size; i++) {
+    let cls = 'cell';
+    if (givens[i]) cls += ' given';
+    if (wrongSet.has(i)) cls += ' error';
+    if (answerShown && !givens[i]) cls += ' revealed';
+
+    html += `<div class="${cls}" style="${cellStyles[i]}" data-idx="${i}">${board[i] || ''}</div>`;
+  }
+  el.innerHTML = html;
+
+  el.onclick = (e) => {
+    const t = e.target.closest('.cell');
+    if (!t) return;
+    selectCell(Number(t.dataset.idx));
+  };
+}
+
+/* ---------- 选中格子 ---------- */
+function selectCell(idx) {
+  if (idx === selected) return;
+
+  if (selected >= 0) {
+    cellStyles[selected] = makeCellStyle(selected, -1);
+    const prev = document.querySelector(`.cell[data-idx="${selected}"]`);
+    if (prev) prev.setAttribute('style', cellStyles[selected]);
+  }
+
+  selected = idx;
+  cellStyles[idx] = makeCellStyle(idx, idx);
+  const el = document.querySelector(`.cell[data-idx="${idx}"]`);
+  if (el) el.setAttribute('style', cellStyles[idx]);
+}
+
+/* ---------- 数字键盘 ---------- */
+function buildPad(size) {
+  const pad = document.getElementById('pad');
+  let html = '';
+  const fs = size === 9 ? 17 : size === 6 ? 20 : 24;
+  for (let v = 1; v <= size; v++) {
+    html += `<div class="key" style="font-size:${fs}px" data-n="${v}">${v}</div>`;
+  }
+  pad.innerHTML = html;
+
+  pad.onclick = (e) => {
+    const t = e.target.closest('.key');
+    if (!t) return;
+    inputNumber(Number(t.dataset.n));
+  };
+}
+
+/* ---------- 输入数字 ---------- */
+function inputNumber(n) {
+  if (answerShown) { toast('已经显示答案啦～'); return; }
+  if (selected < 0) { toast('先点一个空格哦'); return; }
+  if (givens[selected]) { toast('题目给的数字不能改哦'); return; }
+
+  board[selected] = n;
+  wrongSet.delete(selected);
+
+  const el = document.querySelector(`.cell[data-idx="${selected}"]`);
+  if (el) {
+    el.textContent = n;
+    el.classList.remove('error');
+  }
+}
+
+/* ---------- 擦除 ---------- */
+function eraseCell() {
+  if (answerShown) { toast('已经显示答案啦～'); return; }
+  if (selected < 0) { toast('先点一个格子哦'); return; }
+  if (givens[selected]) { toast('题目给的数字不能改哦'); return; }
+
+  board[selected] = 0;
+  wrongSet.delete(selected);
+
+  const el = document.querySelector(`.cell[data-idx="${selected}"]`);
+  if (el) {
+    el.textContent = '';
+    el.classList.remove('error');
+  }
+}
+
+/* ---------- 提示 ---------- */
+function useHint() {
+  if (answerShown) { toast('已经显示答案啦～'); return; }
+  if (hintLeft <= 0) { toast('提示次数用完啦'); return; }
+
+  let idx = selected;
+  if (idx >= 0 && (givens[idx] || board[idx] === solution[idx])) idx = -1;
+
+  if (idx < 0) {
+    const pool = [];
+    for (let i = 0; i < board.length; i++) {
+      if (board[i] !== solution[i]) pool.push(i);
+    }
+    if (pool.length === 0) {
+      toast('全部填对啦，快点提交吧！');
+      return;
+    }
+    idx = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  board[idx] = solution[idx];
+  wrongSet.delete(idx);
+
+  const el = document.querySelector(`.cell[data-idx="${idx}"]`);
+  if (el) {
+    el.textContent = solution[idx];
+    el.classList.remove('error');
+  }
+
+  selectCell(idx);
+  hintLeft--;
+  updateHintBtn();
+}
+
+function updateHintBtn() {
+  const btn = document.getElementById('hintBtn');
+  btn.textContent = `💡 提示${hintLeft}`;
+  btn.classList.toggle('dim', hintLeft <= 0);
+}
+
+/* ---------- 提交答案 ---------- */
+function submitAnswer() {
+  if (!G) return;
+  if (answerShown) {
+    toast('答案已显示，点"换一题"再来吧～');
+    return;
+  }
+
+  const empty = [];
+  const wrong = [];
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] === 0) empty.push(i);
+    else if (board[i] !== solution[i]) wrong.push(i);
+  }
+
+  // 1. 有填错的
+  if (wrong.length > 0) {
+    wrongSet = new Set(wrong);
+    renderBoard();
+    showMask(
+      '😅',
+      '再检查一下～',
+      `有 ${wrong.length} 个格子填错了，红色数字需要改一改哦`,
+      [
+        { text: '继续修改', type: 'primary', fn: () => hideMask() },
+        { text: '看正确答案', type: 'plain', fn: revealAnswer }
+      ]
+    );
+    return;
+  }
+
+  // 2. 还有空格
+  if (empty.length > 0) {
+    toast(`还有 ${empty.length} 个格子没填哦～`);
+    return;
+  }
+
+  // 3. 全部正确
+  stopTimer();
+  showMask(
+    '🎉',
+    '太棒啦！全对！',
+    '用时 ' + fmtTime(seconds),
+    [
+      { text: '再来一局', type: 'primary', fn: newPuzzle },
+      { text: '返回首页', type: 'plain', fn: goHome }
+    ]
+  );
+}
+
+/* ---------- 查看正确答案 ---------- */
+function revealAnswer() {
+  hideMask();
+  answerShown = true;
+  board = solution.slice();
+  wrongSet.clear();
+  renderBoard();
+  stopTimer();
+  toast('绿色数字是正确答案，对照看看吧～');
+}
+
+/* ---------- 计时 ---------- */
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtTime(s) {
+  return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+}
+
+function startTimer() {
+  stopTimer();
+  seconds = 0;
+  document.getElementById('timer').textContent = '⏱ 00:00';
+  timerId = setInterval(() => {
+    seconds++;
+    document.getElementById('timer').textContent = '⏱ ' + fmtTime(seconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+}
+
+/* ---------- 重来 ---------- */
+function restartGame() {
+  if (!G) return;
+  board = G.puzzle.slice();
+  selected = -1;
+  hintLeft = 3;
+  wrongSet = new Set();
+  answerShown = false;
+
+  for (let i = 0; i < board.length; i++) {
+    cellStyles[i] = makeCellStyle(i, -1);
+  }
+  renderBoard();
+  updateHintBtn();
+  hideMask();
+  startTimer();
+}
+
+/* ---------- 换一题 ---------- */
+function newPuzzle() {
+  if (!G) return;
+  hideMask();
+  const cfg = G.cfg;
+  showLoading(true);
+  setTimeout(() => {
+    generateAndRender(cfg);
+    showLoading(false);
+  }, 60);
+}
+
+/* ---------- 返回首页 ---------- */
+function goHome() {
+  stopTimer();
+  hideMask();
+  document.getElementById('gamePage').classList.add('hidden');
+  document.getElementById('homePage').classList.remove('hidden');
+}
+
+/* ---------- 通用弹窗 ---------- */
+function showMask(emoji, title, desc, btns) {
+  document.getElementById('mEmoji').textContent = emoji;
+  document.getElementById('mTitle').textContent = title;
+  document.getElementById('mDesc').textContent = desc;
+
+  const box = document.getElementById('mBtns');
+  box.innerHTML = '';
+  btns.forEach(b => {
+    const d = document.createElement('div');
+    d.className = 'mbtn ' + (b.type || 'plain');
+    d.textContent = b.text;
+    d.onclick = b.fn;
+    box.appendChild(d);
+  });
+
+  document.getElementById('mask').classList.remove('hidden');
+}
+
+function hideMask() {
+  document.getElementById('mask').classList.add('hidden');
+}
+
+/* ---------- 小工具 ---------- */
+function showLoading(on) {
+  document.getElementById('loadingTip').classList.toggle('hidden', !on);
+}
+
+let toastTimer = null;
+function toast(msg) {
+  let el = document.getElementById('__toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '__toast';
+    el.style.cssText =
+      'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+      'background:rgba(20,40,70,.85);color:#fff;padding:12px 20px;border-radius:12px;' +
+      'font-size:14px;z-index:2000;pointer-events:none;transition:opacity .2s;' +
+      'max-width:80vw;text-align:center;line-height:1.5;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1400);
+}
+
+/* ---------- 窗口尺寸变化时重算字号 ---------- */
+window.addEventListener('resize', () => {
+  if (!G || document.getElementById('gamePage').classList.contains('hidden')) return;
+  const boardEl = document.getElementById('board');
+  const w = boardEl.clientWidth;
+  if (!w) return;
+  const newSize = Math.max(9, Math.round((w / G.size) * 0.55));
+  if (newSize === fontSize) return;
+  fontSize = newSize;
+  for (let i = 0; i < board.length; i++) {
+    cellStyles[i] = makeCellStyle(i, selected === i ? i : -1);
+  }
+  renderBoard();
+});
+</script>
+</body>
+</html>
